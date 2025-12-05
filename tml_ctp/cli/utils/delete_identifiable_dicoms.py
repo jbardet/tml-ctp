@@ -52,6 +52,8 @@ def delete_identifiable_dicom_file(
     if "Modality" in attributes:
         if "SR" in dataset.data_element("Modality").value:
             delete_this_file = True
+        if "SC" in dataset.data_element("Modality").value:
+            delete_this_file = True
 
     if not delete_this_file and ("ImageType" in attributes):
         if any(
@@ -64,6 +66,11 @@ def delete_identifiable_dicom_file(
         if (
             "SECONDARY" in dataset.data_element("ImageType").value
             and "CT" in dataset.data_element("Modality").value
+        ):
+            delete_this_file = True
+        if (
+            "SECONDARY" in dataset.data_element("ImageType").value
+            and "PET" in dataset.data_element("Modality").value
         ):
             delete_this_file = True
 
