@@ -14,10 +14,10 @@ on:
       - tml_ctp/**
   push:
     tags:
-      - '[1-9]+.[0-9]+.[0-9]+' # Only deploy on tags with semantic versioning
-      - '[1-9]+.[0-9]+.[0-9]+-[a-z]+' # Only deploy on tags with semantic versioning
-      - 'v[1-9]+.[0-9]+.[0-9]+' # Only deploy on tags with semantic versioning
-      - 'v[1-9]+.[0-9]+.[0-9]+-[a-z]+' # Only deploy on tags with semantic versioning
+      - '[0-9]+.[0-9]+.[0-9]+' # Only deploy on tags with semantic versioning
+      - '[0-9]+.[0-9]+.[0-9]+-[a-z]+' # Only deploy on tags with semantic versioning
+      - 'v[0-9]+.[0-9]+.[0-9]+' # Only deploy on tags with semantic versioning
+      - 'v[0-9]+.[0-9]+.[0-9]+-[a-z]+' # Only deploy on tags with semantic versioning
     branches:
       - main
   release:
@@ -90,19 +90,6 @@ jobs:
           with:
             images: ${{ env.IMAGE_NAME }}
 
-        # - name: Build Docker image and load it for testing
-        #   uses: docker/build-push-action@v5
-        #   with:
-        #     context: .
-        #     file: ./docker/tml-ctp-anonymizer/Dockerfile
-        #     load: true
-        #     tags: ${{ env.TEST_TAG }}
-        #     build-args: |
-        #       VERSION=${{ env.VERSION }}
-        #       BUILD_DATE=${{ env.BUILD_DATE }}
-        #       VCS_REF=${{ github.sha }}
-        #     provenance: false
-
         # Build and test the Python package
         - name: Test to build and install the package wheel
           run: |
@@ -116,6 +103,7 @@ jobs:
         
         # Deploy the Python package and the Docker image
         - name: Deploy Python package to TestPyPI for testing first
+          if: ${{ github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') }}
           env:
             TWINE_USERNAME: ${{ secrets.TESTPYPI_USERNAME }}
             TWINE_PASSWORD: ${{ secrets.TESTPYPI_PASSWORD }}
