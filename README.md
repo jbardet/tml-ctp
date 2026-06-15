@@ -40,7 +40,7 @@ The installation of `TML_CTP` consists of the two following tasks:
   pip install tml_ctp==1.1.1
   ```
   
-  This will install the main `tml_ctp_dat_batcher` script and a two other utility scripts (`tml_ctp_clean_series_tags` and `tmp_ctp_delete_identifiable_dicoms`) among with all Python dependencies.
+  This will install the main `tml_ctp_dat_batcher` script and two other utility scripts (`tml_ctp_clean_series_tags` and `tml_ctp_delete_identifiable_dicoms`) along with all Python dependencies.
 
 You are ready to use `TML-CTP`!🚀
 
@@ -142,6 +142,7 @@ tml_ctp_dat_batcher \
   -s /path/to/dat/script \
   --new-ids /path/to/new_ids.json \
   --day-shift /path/to/day_shift.json
+```
 
 ## How to use `tml_ctp_clean_series_tags`
 
