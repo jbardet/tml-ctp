@@ -4,6 +4,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+# For fully reproducible builds, consider pinning by digest, e.g.
+# FROM ubuntu:22.04@sha256:<digest>
 FROM ubuntu:22.04
 
 # Set the working directory to /app
@@ -30,14 +32,21 @@ RUN update-alternatives --set java /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/jav
 #     ant -v
 
 # Clone and build CTP
+# Pin to a specific commit so the anonymization engine is reproducible across
+# image builds (override with --build-arg CTP_COMMIT=<sha> if needed).
+ARG CTP_COMMIT=dc89901e63aa2de4bdd066ff483dc82dd9983c25
 RUN git clone https://github.com/johnperry/CTP.git && \
     cd CTP && \
+    git checkout ${CTP_COMMIT} && \
     ant -v
 
 # Clone and build DicomAnonymizerTool
-# We need to fix the build.xml file to point to the proper CTP folder
+# We need to fix the build.xml file to point to the proper CTP folder.
+# Pin to a specific commit for the same reproducibility reason as CTP above.
+ARG DAT_COMMIT=d73a2717c4c9b305b1f7b47b7af6eb630d025a44
 RUN git clone https://github.com/johnperry/DicomAnonymizerTool.git && \
     cd DicomAnonymizerTool && \
+    git checkout ${DAT_COMMIT} && \
     sed -i 's/\/Development\/CTP/\/app\/CTP/g' build.xml && \
     ant -v
 
