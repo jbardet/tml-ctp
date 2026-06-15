@@ -449,8 +449,6 @@ def check_and_rename_dicom_files(dicom_folder: str, patient_identifiers: set[str
         patient_identifiers (set[str]): A set of strings representing patient identifiers to check for in the DICOM filenames.
         replacement_string (str): The string to replace the patient name with.
     """
-    any_needs_renaming = False
-
     # Gather all DICOM file paths
     file_paths = []
     for root, _, files in os.walk(dicom_folder):
@@ -458,34 +456,21 @@ def check_and_rename_dicom_files(dicom_folder: str, patient_identifiers: set[str
             if file.endswith(".dcm"):
                 file_paths.append(Path(root) / file)
 
-    # First pass to check if any file contains the patient names
+    # Rename only the files whose name actually contains a patient identifier.
+    renamed_count = 0
     for file_path in file_paths:
         try:
-            for patient_identifier in patient_identifiers:
-                if patient_identifier.lower() in file_path.name.lower():
-                    any_needs_renaming = True
-                    break
-            if any_needs_renaming:
-                break
+            if any(
+                patient_identifier.lower() in file_path.name.lower()
+                for patient_identifier in patient_identifiers
+            ):
+                new_file_path = file_path.with_name(
+                    f"{replacement_string}.{renamed_count}.dcm"
+                )
+                file_path.rename(new_file_path)
+                renamed_count += 1
         except Exception as e:
             print(f"An error occurred while processing {file_path}: {e}")
-
-    # If any file contains a patient name, proceed with renaming
-    if any_needs_renaming:
-
-        for index, file_path in enumerate(file_paths, start=0):
-            try:
-                # Prepare new filename
-                new_filename = file_path.name
-                for patient_identifier in patient_identifiers:
-                    new_filename = f"{replacement_string}.{index}.dcm"
-
-                # Rename file
-                new_file_path = file_path.with_name(new_filename)
-                file_path.rename(new_file_path)
-
-            except Exception as e:
-                print(f"An error occurred while processing {file_path}: {e}")
 
 
 def get_patient_identifiers(dicom_folder: str) -> set[str]:
