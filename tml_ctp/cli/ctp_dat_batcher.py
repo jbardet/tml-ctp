@@ -316,9 +316,15 @@ def rename_ctp_output_subject_folders(CTP_output_folder: str, subject_folder: st
         session_dir_path = os.path.join(
             os.path.join(CTP_output_folder, subject_folder), session_dir
         )
+        # Skip stray files: only session directories are expected here.
+        if not os.path.isdir(session_dir_path):
+            continue
 
         for series_dir in os.listdir(session_dir_path):
             series_dir_path = os.path.join(session_dir_path, series_dir)
+            # Skip stray files: only series directories are expected here.
+            if not os.path.isdir(series_dir_path):
+                continue
 
             for file in os.listdir(series_dir_path):
                 file_path = os.path.join(series_dir_path, file)
