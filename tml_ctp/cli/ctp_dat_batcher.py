@@ -48,10 +48,16 @@ def is_windows_platform():
 def run(cmd: list):
     """Run the given command using subprocess.run.
 
+    ``stderr`` is captured so it can be surfaced in the exception raised on failure.
+    Without this, ``subprocess.run`` leaves ``process.stderr`` as ``None`` and the
+    error message printed on failure is the literal string "None".
+
     Args:
         cmd (list): Command to run to be passed to subprocess.Popen
     """
-    process = subprocess.run(cmd)
+    process = subprocess.run(cmd, stderr=subprocess.PIPE, text=True)
+    if process.stderr:
+        print(process.stderr)
     return process
 
 
