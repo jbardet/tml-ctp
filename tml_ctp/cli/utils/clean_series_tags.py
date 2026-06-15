@@ -64,27 +64,27 @@ def get_dangerous_tag_pairs(original_subject_folder: str, ctp_subject_folder: st
             [original_ref_image.SeriesDate, ctp_ref_image.SeriesDate]
         )
 
-    except:
+    except Exception:
         sensible_tag_pairs = []
 
     list_issues = []
     if sensible_tag_pairs == []:
         try:
             _ = original_ref_image.PatientID
-        except:
+        except Exception:
             list_issues.append("original_ref_image.PatientID")
         try:
             _ = ctp_ref_image.PatientID
-        except:
+        except Exception:
             list_issues.append("ctp_ref_image.PatientID")
 
         try:
             _ = original_ref_image.SeriesDate
-        except:
+        except Exception:
             list_issues.append("original_ref_image.SeriesDate")
         try:
             _ = ctp_ref_image.SeriesDate
-        except:
+        except Exception:
             list_issues.append("ctp_ref_image.SeriesDate")
 
     return sensible_tag_pairs, list_issues
@@ -282,7 +282,12 @@ def main():
                         ctp_dicom_corrected, dangerous_tag[0], dangerous_tag[1]
                     )
 
-                ctp_dicom_corrected.save_as(ctp_file_path)  # No turning back
+                # Write to a temporary file in the same directory and atomically
+                # replace the original, so an interruption cannot leave a half-written
+                # (corrupted) DICOM file behind.
+                tmp_file_path = ctp_file_path + ".tmp"
+                ctp_dicom_corrected.save_as(tmp_file_path)
+                os.replace(tmp_file_path, ctp_file_path)
     print("Done!")
 
 
