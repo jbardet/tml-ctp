@@ -40,7 +40,7 @@ def delete_identifiable_dicom_file(
 
     # Load the current dicom file to depersonalise
     try:
-        dataset = pydicom.read_file(filename)
+        dataset = pydicom.dcmread(filename)
     except pydicom.errors.InvalidDicomError:
         print("Dicom reading error at file at path :  " + filename)
         raise
