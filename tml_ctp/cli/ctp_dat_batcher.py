@@ -30,12 +30,14 @@ import argparse
 import shutil
 import subprocess
 import random
+import re
 import uuid
 import pydicom
 import tempfile
 from pydicom.uid import generate_uid
 from typing import Tuple
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 
 from tml_ctp.info import __version__, __container_name__
@@ -220,12 +222,20 @@ def update_dat_script_file(
     if "DATEINC" not in lines[1]:
         raise ValueError("DATEINC not found in the second line of the DAT script")
     if dateinc is None:
-        dateinc = random.randint(-30, 30)
+        # Exclude 0 so that a non-zero date shift is always applied.
+        dateinc = random.choice([d for d in range(-30, 31) if d != 0])
     lines[1] = f' <p t="DATEINC">{dateinc}</p>\n'
 
     # Generate a UUID for the PatientID
     if new_patient_id is None:
         new_patient_id = str(uuid.uuid4().int)[:11]
+    elif not re.fullmatch(r"[A-Za-z0-9._-]+", str(new_patient_id)):
+        # Reject values that could break or inject content into the DAT XML script.
+        raise ValueError(
+            f"Invalid new PatientID {new_patient_id!r}: only letters, digits, "
+            "'.', '_' and '-' are allowed"
+        )
+    patient_id_xml = escape(str(new_patient_id))
 
     # Find the line that sets the PatientID and modify it
     patient_id_line_index = next(
@@ -233,14 +243,15 @@ def update_dat_script_file(
     )
     if patient_id_line_index is not None:
         lines[patient_id_line_index] = (
-            f'<e en="T" t="00100020" n="PatientID">{new_patient_id}</e>\n'
+            f'<e en="T" t="00100020" n="PatientID">{patient_id_xml}</e>\n'
         )
     else:
         # If the PatientID line does not exist, append it to the end
-        lines.insert(end_script_index, f'<e en="T" t="00100020" n="PatientID">{new_patient_id}</e>\n')
+        lines.insert(end_script_index, f'<e en="T" t="00100020" n="PatientID">{patient_id_xml}</e>\n')
 
     # Generate a UUID for the PatientName
     new_patient_name = str(uuid.uuid4().int)[:7]
+    patient_name_xml = escape(str(new_patient_name))
 
     # Find the line that sets the PatientName and modify it
     patient_name_line_index = next(
@@ -248,11 +259,11 @@ def update_dat_script_file(
     )
     if patient_name_line_index is not None:
         lines[patient_name_line_index] = (
-            f'<e en="T" t="00100010" n="PatientName">{new_patient_name}</e>\n'
+            f'<e en="T" t="00100010" n="PatientName">{patient_name_xml}</e>\n'
         )
     else:
         # If the PatientName line does not exist, append it to the end
-        lines.insert(end_script_index, f'<e en="T" t="00100010" n="PatientName">{new_patient_name}</e>\n')
+        lines.insert(end_script_index, f'<e en="T" t="00100010" n="PatientName">{patient_name_xml}</e>\n')
 
     # Find the line with UIDROOT and extract its value
     uidroot_line = next((line for line in lines if 't="UIDROOT"' in line), None)
