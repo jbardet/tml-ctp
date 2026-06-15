@@ -431,6 +431,16 @@ def get_parser():
         help="Tag of the Docker image to use for running DAT.jar (default: tml-ctp-anonymizer:<version>).",
     )
     parser.add_argument(
+        "--id-mapping-file",
+        type=str,
+        required=False,
+        default=None,
+        help="Path to the CSV file storing the old->new ID and day-shift mapping. "
+        "This file is a re-identification key and is therefore written OUTSIDE the "
+        "de-identified output folder by default (next to it). Provide an explicit path "
+        "to store it in a secure location of your choice.",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"{__version__}",
@@ -644,12 +654,24 @@ def main():
         ]
         all_patient_folders.sort()
 
-        # Create a file to store the mapping between the old and new IDs and the DATEINC values
-
+        # Create a file to store the mapping between the old and new IDs and the DATEINC values.
+        # This mapping is a re-identification key (it links original patient folders to the new
+        # IDs and the exact day shift), so it must NOT live inside the de-identified output folder.
+        # By default it is written next to the output folder; an explicit path can be given with
+        # --id-mapping-file.
         input_path = Path(input_folders).resolve()
         parent_dir_name = input_path.parent.name if input_path.parent != input_path else input_path.name
-        CTP_ids_file = os.path.join(
-            CTP_output_folder, f"CTP_{parent_dir_name}_newids_dateinc_log.csv"
+        if args.id_mapping_file is not None:
+            CTP_ids_file = args.id_mapping_file
+        else:
+            output_path = Path(CTP_output_folder).resolve()
+            CTP_ids_file = os.path.join(
+                str(output_path.parent), f"CTP_{parent_dir_name}_newids_dateinc_log.csv"
+            )
+        os.makedirs(os.path.dirname(os.path.abspath(CTP_ids_file)), exist_ok=True)
+        print(
+            f"WARNING: writing re-identification mapping to {CTP_ids_file}. "
+            "Keep this file private and separate from the de-identified data."
         )
         with open(CTP_ids_file, "a") as file:
             for i, folder in enumerate(all_patient_folders):
