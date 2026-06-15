@@ -16,10 +16,6 @@ Usage:
         -s /path/to/dat/script
 """
 
-try:
-    import getpass
-except ImportError:
-    pass
 import json
 import os
 import os.path
@@ -86,19 +82,16 @@ def create_docker_dat_command(
 
     """
 
-    if is_windows_platform():
-        user_id = getpass.getuser()
-        group_id = 0
-    else:  # Linux or Mac
-        user_id = os.geteuid()
-        group_id = os.getegid()
+    cmd = ["docker", "run", "--rm"]
 
-    cmd = [
-        "docker",
-        "run",
-        "--rm",
-        "-u",
-        f"{user_id}:{group_id}",
+    # On Linux/Mac, run the container as the current user so output files are owned
+    # by the host user. On Windows there is no POSIX uid/gid (the previous code passed
+    # the username string as "-u <name>:0", which Docker rejects), so let the container
+    # use its default user and have Docker Desktop handle ownership.
+    if not is_windows_platform():
+        cmd += ["-u", f"{os.geteuid()}:{os.getegid()}"]
+
+    cmd += [
         "-v",
         f"{input_folder}:/input",
         "-v",
