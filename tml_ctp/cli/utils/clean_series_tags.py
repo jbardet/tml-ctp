@@ -189,10 +189,10 @@ def anonymize_tag_recurse(ds: pydicom.Dataset, initial_str: str, new_str: str):
                 for i, value in enumerate(elem.value):
                     if isinstance(value, str):
                         elem.value[i] = value.replace(initial_str, new_str)
-                    elif isinstance(elem.value, int) or isinstance(elem.value, float):
+                    elif isinstance(value, int) or isinstance(value, float):
                         if initial_str.isnumeric():
-                            elem.value = replace_str_in_number(
-                                elem.value, initial_str, new_str
+                            elem.value[i] = replace_str_in_number(
+                                value, initial_str, new_str
                             )
     return ds
 
