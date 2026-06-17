@@ -21,6 +21,7 @@ try:
 except ImportError:
     pass
 import json
+import logging
 import os
 import os.path
 import platform
@@ -39,6 +40,9 @@ from pathlib import Path
 
 
 from tml_ctp.info import __version__, __container_name__
+
+
+logger = logging.getLogger(__name__)
 
 
 def is_windows_platform():
@@ -156,11 +160,11 @@ def run_dat(
         image_tag=image_tag,
     )
     # Run the command
-    print(f"Running DAT with command: {' '.join(cmd)}")
-    print("with updated script containing:")
-    print(f"\t- PatientID: {new_patient_id}")
-    print(f"\t- PatientName: {new_patient_name}")
-    print(f"\t- DATEINC: {dateinc}")
+    logger.info(f"Running DAT with command: {' '.join(cmd)}")
+    logger.info("with updated script containing:")
+    logger.info(f"\t- PatientID: {new_patient_id}")
+    logger.info(f"\t- PatientName: {new_patient_name}")
+    logger.info(f"\t- DATEINC: {dateinc}")
     process = run(cmd)
     if process.returncode != 0:
         raise Exception(
@@ -310,8 +314,8 @@ def rename_ctp_output_subject_folders(CTP_output_folder: str, subject_folder: st
     Raises:
         Exception: If an error occurs while reading or copying the DICOM files
     """
-    print(f"Renaming {subject_folder}")
-    print(f"CTP output folder: {CTP_output_folder}")
+    logger.info(f"Renaming {subject_folder}")
+    logger.info(f"CTP output folder: {CTP_output_folder}")
     for session_dir in os.listdir(os.path.join(CTP_output_folder, subject_folder)):
         session_dir_path = os.path.join(
             os.path.join(CTP_output_folder, subject_folder), session_dir
@@ -346,11 +350,11 @@ def rename_ctp_output_subject_folders(CTP_output_folder: str, subject_folder: st
                 except Exception as e:
                     raise Exception(f"An error occurred while reading {file_path}: {e}")
 
-                print(f"New PatientID: {new_patient_id}")
-                print(f"New StudyDate: {new_study_date}")
-                print(f"New StudyTime: {new_study_time}")
-                print(f"New SeriesNumber: {new_series_number}")
-                print(f"New SeriesDescription: {new_series_desc}")
+                logger.info(f"New PatientID: {new_patient_id}")
+                logger.info(f"New StudyDate: {new_study_date}")
+                logger.info(f"New StudyTime: {new_study_time}")
+                logger.info(f"New SeriesNumber: {new_series_number}")
+                logger.info(f"New SeriesDescription: {new_series_desc}")
 
                 new_series_dir_path = os.path.join(
                     CTP_output_folder,
@@ -360,7 +364,7 @@ def rename_ctp_output_subject_folders(CTP_output_folder: str, subject_folder: st
                 )
 
                 try:
-                    print(f"Renaming {series_dir_path} to {new_series_dir_path}")
+                    logger.info(f"Renaming {series_dir_path} to {new_series_dir_path}")
                     shutil.copytree(
                         series_dir_path,
                         new_series_dir_path,
@@ -468,7 +472,7 @@ def check_and_rename_dicom_files(dicom_folder: str, patient_identifiers: set[str
             if any_needs_renaming:
                 break
         except Exception as e:
-            print(f"An error occurred while processing {file_path}: {e}")
+            logger.warning(f"An error occurred while processing {file_path}: {e}")
 
     # If any file contains a patient name, proceed with renaming
     if any_needs_renaming:
@@ -485,7 +489,7 @@ def check_and_rename_dicom_files(dicom_folder: str, patient_identifiers: set[str
                 file_path.rename(new_file_path)
 
             except Exception as e:
-                print(f"An error occurred while processing {file_path}: {e}")
+                logger.warning(f"An error occurred while processing {file_path}: {e}")
 
 
 def get_patient_identifiers(dicom_folder: str) -> set[str]:
@@ -516,7 +520,7 @@ def get_patient_identifiers(dicom_folder: str) -> set[str]:
                         if part:  # Avoid adding empty strings
                             patient_identifiers.add(part)
                 except Exception as e:
-                    print(f"An error occurred while processing {file_path}: {e}")
+                    logger.warning(f"An error occurred while processing {file_path}: {e}")
 
     return patient_identifiers
 
@@ -563,6 +567,11 @@ def main():
     The script also writes the mapping between the old and new IDs to a file.
 
     """
+    # Send logs to stdout so the messages do not appear on stderr.
+    logging.basicConfig(
+        level=logging.INFO, stream=sys.stdout, format="%(asctime)s %(levelname)s %(message)s"
+    )
+
     start_time = time.time()
 
     parser = get_parser()
@@ -578,28 +587,28 @@ def main():
     try:
         # Check if the input folder exists
         if not os.path.exists(input_folders):
-            print(
+            logger.info(
                 f"ERROR: The input folder {input_folders} does not exist. Please check the path!"
             )
             sys.exit(1)
 
         # Check if the DAT script exists
         if not os.path.exists(dat_script):
-            print(
+            logger.info(
                 f"ERROR: The DAT script {dat_script} does not exist. Please check the path!"
             )
             sys.exit(1)
 
         # Check if the new IDs file exists
         if args.new_ids is not None and not os.path.exists(args.new_ids):
-            print(
+            logger.info(
                 f"ERROR: The new IDs file {args.new_ids} does not exist. Please check the path!"
             )
             sys.exit(1)
 
         # Check if the day shifts file exists
         if args.day_shift is not None and not os.path.exists(args.day_shift):
-            print(
+            logger.info(
                 f"ERROR: The day shifts file {args.day_shift} does not exist. Please check the path!"
             )
             sys.exit(1)
@@ -613,7 +622,7 @@ def main():
                 try:
                     new_patient_ids = json.load(file)
                 except json.JSONDecodeError as e:
-                    print(f"An error occurred while loading the new IDs file: {e}")
+                    logger.info(f"An error occurred while loading the new IDs file: {e}")
                     sys.exit(1)
         else:
             new_patient_ids = None
@@ -624,12 +633,12 @@ def main():
                 try:
                     day_shifts = json.load(file)
                 except json.JSONDecodeError as e:
-                    print(f"An error occurred while loading the day shifts file: {e}")
+                    logger.info(f"An error occurred while loading the day shifts file: {e}")
                     sys.exit(1)
                 # Check that the day shifts are integers
                 for k, v in day_shifts.items():
                     if not isinstance(v, int):
-                        print(
+                        logger.info(
                             f"ERROR: The day shift for patient {k} is not an integer. Please check the file!"
                         )
                         sys.exit(1)
@@ -653,7 +662,7 @@ def main():
         )
         with open(CTP_ids_file, "a") as file:
             for i, folder in enumerate(all_patient_folders):
-                print(f"Processing {folder} [{i+1}/{len(all_patient_folders)}]")
+                logger.info(f"Processing {folder} [{i+1}/{len(all_patient_folders)}]")
 
                 if new_patient_ids is not None:
                     new_patient_id = new_patient_ids[folder]
@@ -678,7 +687,7 @@ def main():
                     )
                 except Exception as e:
                     # TODO: see how to handle this error (e.g. break, continue, etc.)
-                    print(f"An error occurred while processing {folder}: {e}")
+                    logger.error(f"An error occurred while processing {folder}: {e}")
 
                 # Rename the subject / session folders in the CTP output to match the new IDs generated by DAT
                 rename_ctp_output_subject_folders(CTP_output_folder, folder)
@@ -687,24 +696,26 @@ def main():
                 info = f"{folder}, sub-{new_patient_id}, {dateinc}\n"
                 file.write(info)
                 file.flush()
-                print(info)
+                logger.info(info)
 
                 end_time = time.time()
                 elapsed_time = end_time - start_time
                 expected_time_per_iteration = elapsed_time / (i + 1)
                 expected_total_time = expected_time_per_iteration * len(all_patient_folders)
-                print(f"Expected total time: {expected_total_time} seconds")
+                logger.info(f"Expected total time: {expected_total_time} seconds")
 
     finally:
         # Cleanup the temporary directory
         shutil.rmtree(temp_dir)
-        print(f"Temporary directory {temp_dir} removed.")
+        logger.info(f"Temporary directory {temp_dir} removed.")
 
 
 if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        print("Interrupted by user.")
+        logging.basicConfig(level=logging.INFO, stream=sys.stdout)
+        logger.info("Interrupted by user.")
     except Exception as e:
-        print(f"An unexpected error occurred: {e}")
+        logging.basicConfig(level=logging.INFO, stream=sys.stdout)
+        logger.error(f"An unexpected error occurred: {e}")

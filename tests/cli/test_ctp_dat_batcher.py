@@ -11,7 +11,12 @@ import pytest
 from unittest.mock import patch, MagicMock
 from pathlib import Path
 from tml_ctp.info import __container_name__, __version__
-from tml_ctp.cli.ctp_dat_batcher import update_dat_script_file, check_and_rename_dicom_files, get_patient_identifiers
+from tml_ctp.cli.ctp_dat_batcher import (
+    update_dat_script_file,
+    check_and_rename_dicom_files,
+    get_patient_identifiers,
+    random_with_N_digits,
+)
 
 
 @pytest.fixture
@@ -187,3 +192,54 @@ def test_get_patient_identifiers(mock_dcmread, mock_os_walk):
     result = get_patient_identifiers(dicom_folder)
 
     assert result == {"JohnDoe", "JaneSmith"}
+
+
+def test_random_with_N_digits():
+    """random_with_N_digits returns an int with exactly n digits and rejects n <= 0."""
+    for n in (1, 5, 11):
+        value = random_with_N_digits(n)
+        assert isinstance(value, int)
+        assert len(str(value)) == n
+        assert str(value)[0] != "0"
+
+    with pytest.raises(ValueError):
+        random_with_N_digits(0)
+
+
+def test_update_dat_script_modifies_existing_fields(tmp_path):
+    """Existing PatientID / PatientName lines are replaced in place (not duplicated)."""
+    script_path = tmp_path / "existing.script"
+    with open(script_path, "w") as f:
+        f.write("<script>\n")
+        f.write(' <p t="DATEINC">-26</p>\n')
+        f.write('<e en="T" t="00100010" n="PatientName">OLD_NAME</e>\n')
+        f.write('<e en="T" t="00100020" n="PatientID">OLD_ID</e>\n')
+        f.write("</script>\n")
+
+    new_patient_id, new_patient_name, *_rest, new_dat_script = update_dat_script_file(
+        str(script_path), str(tmp_path), new_patient_id="NEWID123", dateinc=7
+    )
+
+    with open(new_dat_script, "r") as f:
+        content = f.read()
+
+    assert new_patient_id == "NEWID123"
+    assert "OLD_NAME" not in content
+    assert "OLD_ID" not in content
+    assert f'n="PatientID">{new_patient_id}<' in content
+    assert f'n="PatientName">{new_patient_name}<' in content
+    assert content.count('n="PatientID"') == 1
+    assert content.count('n="PatientName"') == 1
+    assert '<p t="DATEINC">7</p>' in content
+
+
+def test_update_dat_script_raises_without_dateinc(tmp_path):
+    """A DAT script whose second line is not a DATEINC element raises ValueError."""
+    script_path = tmp_path / "no_dateinc.script"
+    with open(script_path, "w") as f:
+        f.write("<script>\n")
+        f.write(' <p t="PROJECTNAME">Project</p>\n')
+        f.write("</script>\n")
+
+    with pytest.raises(ValueError):
+        update_dat_script_file(str(script_path), str(tmp_path))

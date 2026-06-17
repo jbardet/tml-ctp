@@ -8,33 +8,17 @@
 
 """`Setup.py` for TML-CTP."""
 
-from os import path as op
 from setuptools import setup
 
-from tml_ctp.info import (
-    __version__,
-    __packagename__
-)
+from tml_ctp.info import __version__
 
 
 def main():
     """Main function of TML-CTP ``setup.py``"""
-    root_dir = op.abspath(op.dirname(__file__))
-
-    version = None
-    cmdclass = {}
-    if op.isfile(op.join(root_dir, __packagename__, "VERSION")):
-        with open(op.join(root_dir, __packagename__, "VERSION")) as vfile:
-            version = vfile.readline().strip()
-
-    if version is None:
-        version = __version__
-
-    # Setup configuration
+    # The version is single-sourced from tml_ctp/info.py.
     setup(
         name="tml_ctp",
-        version=version,
-        cmdclass=cmdclass,
+        version=__version__,
     )
 
 
